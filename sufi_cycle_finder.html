@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sufi Cycle Finder</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#e6edf3;font-family:'Courier New',monospace;min-height:100vh}
+.header{text-align:center;padding:18px 20px 10px;border-bottom:1px solid #30363d}
+.header-title{color:#FEB05D;font-weight:bold;text-transform:uppercase;font-size:15px;letter-spacing:1px}
+.header-sub{color:#F7B980;font-size:12px;margin-top:3px}
+.branding{text-align:center;padding:14px 20px 10px}
+.brand-name{color:#58a6ff;font-size:22px;font-weight:bold;text-transform:uppercase;letter-spacing:2px}
+.brand-tag{color:#8b949e;font-size:11px;margin-top:4px}
+.tabs{display:flex;gap:8px;padding:10px 20px;border-bottom:1px solid #30363d;flex-wrap:wrap}
+.tab{color:#f78166;background:#161b22;border:1px solid #30363d;border-radius:20px;padding:6px 16px;cursor:pointer;font-family:'Courier New',monospace;font-size:12px;transition:all .2s}
+.tab.active{background:#2a1a10;border-color:#f78166}
+.tab-panel{display:none;padding:20px}
+.tab-panel.active{display:block}
+label{color:#8b949e;font-size:12px;display:block;margin-bottom:4px}
+input[type=text],input[type=number]{background:#21262d;border:1px solid #30363d;color:#e6edf3;padding:8px 12px;border-radius:6px;font-family:'Courier New',monospace;font-size:13px;width:100%}
+input:focus{outline:none;border-color:#58a6ff}
+.input-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.input-group{flex:1;min-width:140px}
+.btn{padding:8px 18px;border-radius:6px;cursor:pointer;font-family:'Courier New',monospace;font-size:13px;border:1px solid;transition:all .2s}
+.btn-orange{background:#1a0e06;border-color:#f78166;color:#f78166}
+.btn-orange:hover{background:#2a1a10}
+.btn-red{background:#1a0606;border-color:#f04040;color:#f04040}
+.btn-red:hover{background:#2a1010}
+.btn-export{background:#0d2a1a;border-color:#3fb950;color:#3fb950;font-size:12px;padding:5px 12px}
+.btn-export:hover{background:#0d3a22}
+.btn-screenshot{background:#0d1a2a;border-color:#58a6ff;color:#58a6ff;font-size:12px;padding:5px 12px}
+.btn-screenshot:hover{background:#0d2a3a}
+.btn-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:14px}
+.card+.card{margin-top:12px}
+.stats-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.stat-tile{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:10px 14px;flex:1;min-width:100px}
+.stat-tile.green{border-color:#3fb950}
+.stat-label{color:#8b949e;font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+.stat-value{color:#e6edf3;font-size:15px;font-weight:bold;margin-top:4px;word-break:break-all}
+.stat-value.green{color:#3fb950}
+.step-list{max-height:340px;overflow-y:auto;font-size:12px;line-height:1.7}
+.step-line{padding:2px 0;border-bottom:1px solid #21262d;color:#c9d1d9}
+.step-line .step-num{color:#8b949e;min-width:40px;display:inline-block}
+.badge-cycle{background:#1a0d2a;border:1px solid #bc8cff;color:#bc8cff;font-size:10px;padding:1px 6px;border-radius:10px;margin-left:6px}
+.running-msg{color:#58a6ff;font-size:13px;margin-bottom:10px}
+canvas{display:block;width:100%;border-radius:6px;background:#0d1117;border:1px solid #21262d;margin-top:12px}
+.section-title{color:#8b949e;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.compare-grid{grid-template-columns:1fr}}
+.compare-col{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:12px}
+.compare-col-title{color:#58a6ff;font-size:13px;font-weight:bold;margin-bottom:10px}
+.attractor-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin-bottom:6px}
+.attractor-fixed{background:#0a1a0a;border:1px solid #3fb950;color:#3fb950}
+.attractor-cycle{background:#1a0d2a;border:1px solid #bc8cff;color:#bc8cff}
+.progress-bar-wrap{background:#21262d;border-radius:4px;height:8px;margin:8px 0;overflow:hidden}
+.progress-bar{height:8px;background:linear-gradient(90deg,#f78166,#e3b341);border-radius:4px;transition:width .3s}
+.ucf-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.ucf-table th{color:#8b949e;text-transform:uppercase;font-size:10px;letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid #30363d;text-align:left}
+.ucf-table td{padding:6px 8px;border-bottom:1px solid #21262d;vertical-align:top}
+.ucf-table tr:hover td{background:#1c2128;cursor:pointer}
+.chips-row{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
+.chip{background:#21262d;border:1px solid #30363d;color:#c9d1d9;font-size:11px;padding:2px 7px;border-radius:10px}
+.log-table{width:100%;border-collapse:collapse;font-size:11px}
+.log-table th{color:#8b949e;padding:5px 8px;border-bottom:1px solid #30363d;text-align:left;font-size:10px;text-transform:uppercase}
+.log-table td{padding:4px 8px;border-bottom:1px solid #21262d;color:#c9d1d9;word-break:break-all}
+.export-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#tooltip{position:fixed;background:#21262d;border:1px solid #484f58;color:#e6edf3;font-size:11px;padding:4px 8px;border-radius:4px;pointer-events:none;display:none;z-index:999;font-family:'Courier New',monospace}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div id="tooltip"></div>
+
+<div class="header">
+  <div class="header-title">Power Dynamics and Harmony Cycles</div>
+  <div class="header-sub">Invented by Abu Sufian</div>
+  <div class="header-sub" style="font-size:11px">research.sufi@gmail.com</div>
+</div>
+<div class="branding">
+  <div class="brand-name">&#x2B21; Sufi Cycle Finder</div>
+  <div class="brand-tag">Exploring Power Dynamics and Harmony Cycles.</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab(0)">Explorer</button>
+  <button class="tab" onclick="switchTab(1)">Compare P1 vs P2</button>
+  <button class="tab" onclick="switchTab(2)">Unique Cycle Finder</button>
+  <button class="tab" onclick="switchTab(3)">Research Log</button>
+</div>
+
+<!-- TAB 1: Explorer -->
+<div class="tab-panel active" id="tab0">
+  <div class="input-row">
+    <div class="input-group"><label>Starting n</label><input type="number" id="ex-n" value="345" min="1"></div>
+    <div class="input-group"><label>Power Constant P (&ge;2)</label><input type="number" id="ex-p" value="3" min="2"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-orange" id="ex-run-btn" onclick="explorerRun()">&#9654; Compute</button>
+    <button class="btn btn-red hidden" id="ex-stop-btn" onclick="explorerStop()">&#9632; Stop</button>
+    <span class="running-msg hidden" id="ex-running"></span>
+  </div>
+  <div id="ex-results" class="hidden">
+    <div class="stats-row" id="ex-stats"></div>
+    <div class="card">
+      <div class="section-title">Step-by-step Path</div>
+      <div class="step-list" id="ex-steps"></div>
+    </div>
+    <canvas id="ex-canvas" height="200"></canvas>
+    <div class="export-row">
+      <button class="btn btn-export" onclick="exportExplorer('csv')">&#8681; CSV</button>
+      <button class="btn btn-export" onclick="exportExplorer('txt')">&#8681; TXT</button>
+      <button class="btn btn-export" onclick="exportExplorer('json')">&#8681; JSON</button>
+      <button class="btn btn-screenshot" onclick="takeScreenshot('ex-results','sufi_explorer_screenshot')">&#128247; Screenshot</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: Compare -->
+<div class="tab-panel" id="tab1">
+  <div class="input-row">
+    <div class="input-group"><label>Starting n</label><input type="number" id="cmp-n" value="345" min="1"></div>
+    <div class="input-group"><label>P1</label><input type="number" id="cmp-p1" value="3" min="2"></div>
+    <div class="input-group"><label>P2</label><input type="number" id="cmp-p2" value="4" min="2"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-orange" onclick="compareRun()">&#9654; Compare</button>
+  </div>
+  <div id="cmp-results" class="hidden">
+    <div class="compare-grid" id="cmp-grid"></div>
+    <div class="export-row">
+      <button class="btn btn-export" onclick="exportCompare('csv')">&#8681; CSV</button>
+      <button class="btn btn-export" onclick="exportCompare('txt')">&#8681; TXT</button>
+      <button class="btn btn-export" onclick="exportCompare('json')">&#8681; JSON</button>
+      <button class="btn btn-screenshot" onclick="takeScreenshot('cmp-results','sufi_compare_screenshot')">&#128247; Screenshot</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: UCF -->
+<div class="tab-panel" id="tab2">
+  <div class="input-row">
+    <div class="input-group"><label>Power Constant P (&ge;2)</label><input type="number" id="ucf-p" value="3" min="2"></div>
+    <div class="input-group"><label>Scan n from 1 to</label><input type="number" id="ucf-max" value="500" min="1"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-orange" id="ucf-run-btn" onclick="ucfRun()">&#9654; Start Scan</button>
+    <button class="btn btn-red hidden" id="ucf-stop-btn" onclick="ucfStop()">&#9632; Stop</button>
+  </div>
+  <div id="ucf-status"></div>
+  <div class="progress-bar-wrap hidden" id="ucf-pb-wrap"><div class="progress-bar" id="ucf-pb" style="width:0%"></div></div>
+  <div id="ucf-results" class="hidden">
+    <div class="stats-row" id="ucf-stats"></div>
+    <div class="export-row" id="ucf-export-row">
+      <button class="btn btn-export" onclick="exportUCF('csv')">&#8681; CSV</button>
+      <button class="btn btn-export" onclick="exportUCF('txt')">&#8681; TXT</button>
+      <button class="btn btn-export" onclick="exportUCF('json')">&#8681; JSON</button>
+      <button class="btn btn-screenshot" onclick="takeScreenshot('tab2','sufi_UCF_screenshot')">&#128247; Screenshot</button>
+    </div>
+    <table class="ucf-table">
+      <thead><tr><th>Rank</th><th>Cycle Values (sorted)</th><th>Min</th><th>Length</th><th>Count</th></tr></thead>
+      <tbody id="ucf-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB 4: Log -->
+<div class="tab-panel" id="tab3">
+  <div class="btn-row">
+    <button class="btn btn-export" onclick="exportLog('csv')">&#8681; CSV</button>
+    <button class="btn btn-export" onclick="exportLog('json')">&#8681; JSON</button>
+    <button class="btn btn-red" onclick="clearLog()">&#10005; Clear</button>
+  </div>
+  <div style="overflow-x:auto">
+  <table class="log-table">
+    <thead><tr><th>Time</th><th>Type</th><th>n</th><th>P</th><th>Steps</th><th>Attractor</th><th>Cycle Min</th><th>Cycle</th></tr></thead>
+    <tbody id="log-tbody"></tbody>
+  </table>
+  </div>
+</div>
+
+<script>
+// ============ CORE MATH (BigInt) ============
+function digitPowerSum(n, P) {
+  const s = n.toString();
+  let sum = 0n;
+  const bp = BigInt(P);
+  for (let i = 0; i < s.length; i++) {
+    sum += BigInt(s[i]) ** bp;
+  }
+  return sum;
+}
+
+function computeCycle(startN, P) {
+  const n0 = BigInt(startN);
+  const seen = new Map();
+  const path = [n0];
+  seen.set(n0.toString(), 0);
+  let cur = n0;
+  while (true) {
+    const next = digitPowerSum(cur, P);
+    const key = next.toString();
+    if (seen.has(key)) {
+      const cycleStart = seen.get(key);
+      const cycle = path.slice(cycleStart);
+      return { path, cycle, cycleStart, transientSteps: cycleStart };
+    }
+    seen.set(key, path.length);
+    path.push(next);
+    cur = next;
+  }
+}
+
+function computeCycleAsync(startN, P, onProgress, onDone, signal) {
+  const n0 = BigInt(startN);
+  const seen = new Map();
+  const path = [n0];
+  seen.set(n0.toString(), 0);
+  let cur = n0;
+  const CHUNK = 500;
+
+  function step() {
+    if (signal && signal.stopped) return;
+    let i = 0;
+    while (i < CHUNK) {
+      const next = digitPowerSum(cur, P);
+      const key = next.toString();
+      if (seen.has(key)) {
+        const cycleStart = seen.get(key);
+        const cycle = path.slice(cycleStart);
+        onDone({ path, cycle, cycleStart, transientSteps: cycleStart });
+        return;
+      }
+      seen.set(key, path.length);
+      path.push(next);
+      cur = next;
+      i++;
+    }
+    onProgress(path.length);
+    setTimeout(step, 0);
+  }
+  setTimeout(step, 0);
+}
+
+// ============ STATE ============
+let exResult = null;
+let exSignal = null;
+let cmpResult = null;
+let ucfResult = null;
+let ucfSignal = null;
+let logEntries = [];
+
+// ============ TAB SWITCH ============
+function switchTab(i) {
+  document.querySelectorAll('.tab').forEach((t,j) => t.classList.toggle('active', i===j));
+  document.querySelectorAll('.tab-panel').forEach((t,j) => t.classList.toggle('active', i===j));
+}
+
+// ============ TAB 1 EXPLORER ============
+function explorerRun() {
+  const n = document.getElementById('ex-n').value.trim();
+  const P = parseInt(document.getElementById('ex-p').value);
+  if (!n || isNaN(P) || P < 2) return alert('Please enter valid n and P≥2');
+  document.getElementById('ex-run-btn').classList.add('hidden');
+  document.getElementById('ex-stop-btn').classList.remove('hidden');
+  document.getElementById('ex-running').classList.remove('hidden');
+  document.getElementById('ex-results').classList.add('hidden');
+  exSignal = { stopped: false };
+  const sig = exSignal;
+  computeCycleAsync(n, P,
+    (iter) => { document.getElementById('ex-running').textContent = '⟳ Running… ' + iter + ' iterations'; },
+    (result) => {
+      if (sig.stopped) return;
+      exResult = { result, n, P };
+      addLog('Explorer', n, P, result);
+      renderExplorer(result, n, P);
+      document.getElementById('ex-run-btn').classList.remove('hidden');
+      document.getElementById('ex-stop-btn').classList.add('hidden');
+      document.getElementById('ex-running').classList.add('hidden');
+    },
+    sig
+  );
+}
+
+function explorerStop() {
+  if (exSignal) exSignal.stopped = true;
+  document.getElementById('ex-run-btn').classList.remove('hidden');
+  document.getElementById('ex-stop-btn').classList.add('hidden');
+  document.getElementById('ex-running').classList.add('hidden');
+}
+
+function renderExplorer(result, n, P) {
+  const { path, cycle, cycleStart } = result;
+  const cycleMin = cycle.reduce((a,b) => a < b ? a : b);
+  const isFixed = cycle.length === 1;
+  const attractor = isFixed ? 'Fixed Point' : 'Cycle';
+
+  // Stats
+  const statsEl = document.getElementById('ex-stats');
+  const cyclePreview = cycle.slice(0,3).map(v => v.toString()).join(', ') + (cycle.length > 3 ? '...' : '');
+  statsEl.innerHTML = `
+    <div class="stat-tile"><div class="stat-label">Steps</div><div class="stat-value">${cycleStart}</div></div>
+    <div class="stat-tile"><div class="stat-label">Attractor</div><div class="stat-value" style="color:${isFixed?'#3fb950':'#bc8cff'}">${attractor}</div></div>
+    <div class="stat-tile"><div class="stat-label">Cycle Length</div><div class="stat-value">${cycle.length}</div></div>
+    <div class="stat-tile"><div class="stat-label">Cycle Values (first 3)</div><div class="stat-value" style="font-size:12px">${cyclePreview}</div></div>
+    <div class="stat-tile green"><div class="stat-label">&#9660; Cycle Minimum</div><div class="stat-value green">${cycleMin.toString()}</div></div>
+  `;
+
+  // Step list
+  const stepsEl = document.getElementById('ex-steps');
+  const displayPath = path.slice(0, 1001);
+  const bP = BigInt(P);
+  let html = '';
+  for (let i = 0; i < displayPath.length - 1; i++) {
+    const cur = displayPath[i];
+    const next = displayPath[i + 1];
+    const digits = cur.toString().split('');
+    const formula = digits.map(d => `${d}^${P}`).join(' + ');
+    const isCycleStep = i >= cycleStart;
+    const badge = isCycleStep ? '<span class="badge-cycle">⟳ attractor</span>' : '';
+    html += `<div class="step-line"><span class="step-num">[${i}]</span> ${cur} → ${formula} = ${next}${badge}</div>`;
+  }
+  stepsEl.innerHTML = html;
+
+  document.getElementById('ex-results').classList.remove('hidden');
+  drawGraph(path, cycle, cycleStart, 'ex-canvas');
+}
+
+function drawGraph(path, cycle, cycleStart, canvasId) {
+  const canvas = document.getElementById(canvasId);
+  const W = canvas.parentElement.clientWidth - 2;
+  canvas.width = W;
+
+  const transient = path.slice(0, cycleStart);
+  const cycleNodes = cycle;
+  const isFixed = cycleNodes.length === 1;
+
+  // Layout
+  const nodeR = 24;
+  const padH = 40, padV = 40;
+  const rowH = 80;
+
+  // Transient row (top)
+  const maxPerRow = Math.max(1, Math.floor((W - padH * 2) / (nodeR * 2 + 20)));
+  const tRows = [];
+  for (let i = 0; i < transient.length; i += maxPerRow) tRows.push(transient.slice(i, i + maxPerRow));
+
+  // Cycle circle (bottom)
+  const cCount = cycleNodes.length;
+  const cRadius = cCount === 1 ? 0 : Math.max(50, Math.min(120, cCount * 18));
+  const tHeight = tRows.length * rowH + (tRows.length > 0 ? 40 : 0);
+  const cCenterY = tHeight + cRadius + padV + (cCount === 1 ? 0 : 0);
+  const totalH = Math.max(200, cCenterY + cRadius + padV + 20);
+  canvas.height = totalH;
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, totalH);
+
+  // Node positions
+  const nodePos = new Map();
+
+  // Transient
+  tRows.forEach((row, ri) => {
+    const rowW = row.length * (nodeR * 2 + 20) - 20;
+    const startX = (W - rowW) / 2;
+    row.forEach((val, ci) => {
+      const x = startX + ci * (nodeR * 2 + 20) + nodeR;
+      const y = padV + ri * rowH + nodeR;
+      nodePos.set(val.toString(), { x, y, type: 'transient', val });
+    });
+  });
+
+  // Cycle nodes
+  const cCenterX = W / 2;
+  if (cCount === 1) {
+    nodePos.set(cycleNodes[0].toString(), { x: cCenterX, y: cCenterY + padV, type: 'cycle', val: cycleNodes[0] });
+  } else {
+    cycleNodes.forEach((val, i) => {
+      const angle = (2 * Math.PI * i / cCount) - Math.PI / 2;
+      const x = cCenterX + cRadius * Math.cos(angle);
+      const y = cCenterY + cRadius * Math.sin(angle);
+      nodePos.set(val.toString(), { x, y, type: 'cycle', val });
+    });
+  }
+
+  function drawArrow(x1, y1, x2, y2, color) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.sqrt(dx*dx + dy*dy);
+    if (len < 1) return;
+    const ux = dx/len, uy = dy/len;
+    const ex = x2 - ux * nodeR, ey = y2 - uy * nodeR;
+    const sx = x1 + ux * nodeR, sy = y1 + uy * nodeR;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, ey);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // arrowhead
+    const aLen = 8, aWid = 5;
+    const ax1 = ex - ux * aLen + uy * aWid;
+    const ay1 = ey - uy * aLen - ux * aWid;
+    const ax2 = ex - ux * aLen - uy * aWid;
+    const ay2 = ey - uy * aLen + ux * aWid;
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ax1, ay1);
+    ctx.lineTo(ax2, ay2);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  // Draw transient arrows
+  for (let i = 0; i < transient.length - 1; i++) {
+    const a = nodePos.get(transient[i].toString());
+    const b = nodePos.get(transient[i+1].toString());
+    if (a && b) drawArrow(a.x, a.y, b.x, b.y, '#58a6ff88');
+  }
+  // Connect last transient to first cycle
+  if (transient.length > 0) {
+    const a = nodePos.get(transient[transient.length - 1].toString());
+    const b = nodePos.get(cycleNodes[0].toString());
+    if (a && b) drawArrow(a.x, a.y, b.x, b.y, '#bc8cff88');
+  }
+
+  // Draw cycle arrows
+  if (isFixed) {
+    // Self-loop
+    const n = nodePos.get(cycleNodes[0].toString());
+    if (n) {
+      ctx.beginPath();
+      ctx.arc(n.x + nodeR * 0.7, n.y - nodeR * 0.7, nodeR * 0.7, 0.2, 2 * Math.PI - 0.2);
+      ctx.strokeStyle = '#bc8cff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  } else {
+    for (let i = 0; i < cycleNodes.length; i++) {
+      const a = nodePos.get(cycleNodes[i].toString());
+      const b = nodePos.get(cycleNodes[(i+1) % cycleNodes.length].toString());
+      if (a && b) drawArrow(a.x, a.y, b.x, b.y, '#bc8cff');
+    }
+  }
+
+  // Draw nodes
+  nodePos.forEach((pos) => {
+    const isC = pos.type === 'cycle';
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, nodeR, 0, 2 * Math.PI);
+    ctx.fillStyle = isC ? '#1a1030' : '#0d1a30';
+    ctx.fill();
+    ctx.strokeStyle = isC ? '#bc8cff' : '#58a6ff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // label
+    const label = pos.val.toString();
+    const fs = label.length > 6 ? 9 : label.length > 4 ? 10 : 12;
+    ctx.fillStyle = isC ? '#bc8cff' : '#58a6ff';
+    ctx.font = `${fs}px 'Courier New'`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label.length > 8 ? label.slice(0,7)+'…' : label, pos.x, pos.y);
+  });
+
+  // Hover
+  canvas._nodePos = nodePos;
+  canvas.onmousemove = function(e) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const tip = document.getElementById('tooltip');
+    let found = false;
+    nodePos.forEach(pos => {
+      const dx = mx - pos.x, dy = my - pos.y;
+      if (Math.sqrt(dx*dx+dy*dy) < nodeR + 4) {
+        tip.style.display = 'block';
+        tip.style.left = (e.clientX + 12) + 'px';
+        tip.style.top = (e.clientY - 20) + 'px';
+        tip.textContent = pos.val.toString() + ' [' + pos.type + ']';
+        found = true;
+      }
+    });
+    if (!found) tip.style.display = 'none';
+  };
+  canvas.onmouseleave = function() { document.getElementById('tooltip').style.display = 'none'; };
+}
+
+// ============ TAB 2 COMPARE ============
+function compareRun() {
+  const n = document.getElementById('cmp-n').value.trim();
+  const P1 = parseInt(document.getElementById('cmp-p1').value);
+  const P2 = parseInt(document.getElementById('cmp-p2').value);
+  if (!n || isNaN(P1) || P1 < 2 || isNaN(P2) || P2 < 2) return alert('Invalid inputs');
+  const r1 = computeCycleFull(n, P1, 50000);
+  const r2 = computeCycleFull(n, P2, 50000);
+  cmpResult = { n, P1, P2, r1, r2 };
+  addLog('Compare(P1)', n, P1, r1);
+  addLog('Compare(P2)', n, P2, r2);
+  renderCompare(n, P1, P2, r1, r2);
+}
+
+function computeCycleFull(startN, P, maxIter) {
+  const n0 = BigInt(startN);
+  const seen = new Map();
+  const path = [n0];
+  seen.set(n0.toString(), 0);
+  let cur = n0;
+  let iters = 0;
+  while (iters < maxIter) {
+    const next = digitPowerSum(cur, P);
+    const key = next.toString();
+    if (seen.has(key)) {
+      const cycleStart = seen.get(key);
+      const cycle = path.slice(cycleStart);
+      return { path, cycle, cycleStart, transientSteps: cycleStart };
+    }
+    seen.set(key, path.length);
+    path.push(next);
+    cur = next;
+    iters++;
+  }
+  return { path, cycle: [], cycleStart: path.length, transientSteps: path.length };
+}
+
+function renderCompare(n, P1, P2, r1, r2) {
+  function colHTML(r, P, id) {
+    const { path, cycle, cycleStart } = r;
+    const isFixed = cycle.length === 1;
+    const cycleMin = cycle.length ? cycle.reduce((a,b) => a < b ? a : b).toString() : '?';
+    const attType = isFixed ? 'Fixed Point' : 'Cycle';
+    const attCls = isFixed ? 'attractor-fixed' : 'attractor-cycle';
+    const bP = BigInt(P);
+    let steps = '';
+    const disp = path.slice(0, 201);
+    for (let i = 0; i < disp.length - 1; i++) {
+      const cur = disp[i];
+      const digits = cur.toString().split('');
+      const formula = digits.map(d => `${d}^${P}`).join('+');
+      const isCy = i >= cycleStart;
+      steps += `<div class="step-line"><span class="step-num">[${i}]</span>${cur}→${formula}=${disp[i+1]}${isCy?'<span class="badge-cycle">⟳</span>':''}</div>`;
+    }
+    return `<div class="compare-col">
+      <div class="compare-col-title">P = ${P}</div>
+      <span class="attractor-badge ${attCls}">${attType}</span>
+      <div class="stat-tile" style="margin:6px 0"><div class="stat-label">Steps to attractor</div><div class="stat-value">${cycleStart}</div></div>
+      <div class="stat-tile green" style="margin:6px 0"><div class="stat-label">Cycle Minimum</div><div class="stat-value green">${cycleMin}</div></div>
+      <div class="stat-tile" style="margin:6px 0"><div class="stat-label">Cycle Values</div><div class="stat-value" style="font-size:11px">${cycle.slice(0,5).map(v=>v.toString()).join(', ')}${cycle.length>5?'…':''}</div></div>
+      <div class="section-title" style="margin-top:10px">Steps</div>
+      <div class="step-list" style="max-height:200px">${steps}</div>
+    </div>`;
+  }
+  document.getElementById('cmp-grid').innerHTML = colHTML(r1, P1) + colHTML(r2, P2);
+  document.getElementById('cmp-results').classList.remove('hidden');
+}
+
+// ============ TAB 3 UCF ============
+let ucfData = null;
+function ucfRun() {
+  const P = parseInt(document.getElementById('ucf-p').value);
+  const maxN = Math.max(1, parseInt(document.getElementById('ucf-max').value) || 500);
+  if (isNaN(P) || P < 2) return alert('P must be ≥ 2');
+  document.getElementById('ucf-run-btn').classList.add('hidden');
+  document.getElementById('ucf-stop-btn').classList.remove('hidden');
+  document.getElementById('ucf-pb-wrap').classList.remove('hidden');
+  document.getElementById('ucf-results').classList.add('hidden');
+  ucfSignal = { stopped: false };
+  const sig = ucfSignal;
+
+  const cycleMap = new Map(); // canonical key -> { cycle, count, ns }
+  let cur = 1;
+
+  function batch() {
+    if (sig.stopped) { finishUCF(P, maxN, cycleMap); return; }
+    const end = Math.min(cur + 10, maxN + 1);
+    for (let n = cur; n < end; n++) {
+      const r = computeCycleFull(n, P, 100000);
+      const sorted = [...r.cycle].sort((a,b) => (a < b ? -1 : a > b ? 1 : 0));
+      const key = sorted.map(v => v.toString()).join(',');
+      if (!cycleMap.has(key)) cycleMap.set(key, { cycle: sorted, count: 0, ns: [] });
+      cycleMap.get(key).count++;
+      cycleMap.get(key).ns.push(n);
+    }
+    cur = end;
+    const pct = Math.round((cur - 1) / maxN * 100);
+    document.getElementById('ucf-pb').style.width = pct + '%';
+    document.getElementById('ucf-status').innerHTML = `<span style="color:#c9d1d9;font-size:12px">Scanning n = ${Math.min(cur-1, maxN)} / ${maxN} … found <b style="color:#e3b341">${cycleMap.size}</b> unique cycles &nbsp; P = ${P} · progress ${pct}%</span>`;
+    if (cur <= maxN) setTimeout(batch, 0);
+    else finishUCF(P, maxN, cycleMap);
+  }
+  setTimeout(batch, 0);
+}
+
+function ucfStop() {
+  if (ucfSignal) ucfSignal.stopped = true;
+  document.getElementById('ucf-run-btn').classList.remove('hidden');
+  document.getElementById('ucf-stop-btn').classList.add('hidden');
+}
+
+function finishUCF(P, maxN, cycleMap) {
+  document.getElementById('ucf-run-btn').classList.remove('hidden');
+  document.getElementById('ucf-stop-btn').classList.add('hidden');
+  ucfData = { P, maxN, cycleMap };
+
+  const sorted = [...cycleMap.entries()].sort((a, b) => {
+    const ma = a[1].cycle[0], mb = b[1].cycle[0];
+    return ma < mb ? -1 : ma > mb ? 1 : 0;
+  });
+
+  let totalNs = 0;
+  cycleMap.forEach(v => totalNs += v.count);
+
+  document.getElementById('ucf-stats').innerHTML = `
+    <div class="stat-tile"><div class="stat-label">Unique Cycles</div><div class="stat-value">${cycleMap.size}</div></div>
+    <div class="stat-tile"><div class="stat-label">P (Power)</div><div class="stat-value">${P}</div></div>
+    <div class="stat-tile"><div class="stat-label">N Range</div><div class="stat-value">1–${maxN}</div></div>
+    <div class="stat-tile"><div class="stat-label">Ns Resolved</div><div class="stat-value">${totalNs}</div></div>
+  `;
+
+  const tbody = document.getElementById('ucf-tbody');
+  tbody.innerHTML = '';
+  sorted.forEach(([key, data], idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td style="color:#c9d1d9">${data.cycle.map(v=>v.toString()).join(', ')}</td>
+      <td style="color:#3fb950">${data.cycle[0].toString()}</td>
+      <td>${data.cycle.length}</td>
+      <td>${data.count}</td>
+    `;
+    const expandRow = document.createElement('tr');
+    expandRow.style.display = 'none';
+    expandRow.innerHTML = `<td colspan="5"><div class="chips-row">${data.ns.map(n=>`<span class="chip">${n}</span>`).join('')}</div></td>`;
+    tr.onclick = () => { expandRow.style.display = expandRow.style.display === 'none' ? '' : 'none'; };
+    tbody.appendChild(tr);
+    tbody.appendChild(expandRow);
+  });
+
+  document.getElementById('ucf-results').classList.remove('hidden');
+}
+
+// ============ LOG ============
+function addLog(type, n, P, result) {
+  const { cycle, cycleStart } = result;
+  const isFixed = cycle.length === 1;
+  const cycleMin = cycle.length ? cycle.reduce((a,b) => a < b ? a : b).toString() : '?';
+  logEntries.unshift({
+    time: new Date().toLocaleTimeString(),
+    type, n: n.toString(), P,
+    steps: cycleStart,
+    attractor: isFixed ? 'Fixed' : 'Cycle',
+    cycleMin,
+    cycle: cycle.slice(0,5).map(v=>v.toString()).join(',') + (cycle.length>5?'…':'')
+  });
+  renderLog();
+}
+
+function renderLog() {
+  const tbody = document.getElementById('log-tbody');
+  tbody.innerHTML = logEntries.map(e =>
+    `<tr><td>${e.time}</td><td>${e.type}</td><td>${e.n}</td><td>${e.P}</td><td>${e.steps}</td><td>${e.attractor}</td><td style="color:#3fb950">${e.cycleMin}</td><td style="color:#8b949e;max-width:200px">${e.cycle}</td></tr>`
+  ).join('');
+}
+
+function clearLog() { logEntries = []; renderLog(); }
+
+// ============ EXPORTS ============
+function download(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportExplorer(fmt) {
+  if (!exResult) return;
+  const { result, n, P } = exResult;
+  const { path, cycle, cycleStart } = result;
+  const cycleMin = cycle.reduce((a,b)=>a<b?a:b).toString();
+  const ts = new Date().toISOString();
+  const meta = `Sufi Cycle Finder | Invented by Abu Sufian | research.sufi@gmail.com | ${ts}`;
+
+  if (fmt === 'csv') {
+    let c = `"${meta}"\n"Step","Value","Type"\n`;
+    path.forEach((v,i) => c += `${i},"${v.toString()}","${i>=cycleStart?'cycle':'transient'}"\n`);
+    c += `\n"Summary"\n"n","P","Steps","CycleMin","CycleLength"\n"${n}","${P}","${cycleStart}","${cycleMin}","${cycle.length}"\n`;
+    download(c, `sufi_explorer_P${P}_N${n}.csv`, 'text/csv');
+  } else if (fmt === 'txt') {
+    let t = `${meta}\n${'='.repeat(60)}\nn = ${n}  P = ${P}\nSteps to attractor: ${cycleStart}\nCycle length: ${cycle.length}\nCycle minimum: ${cycleMin}\nCycle: ${cycle.map(v=>v.toString()).join(', ')}\n${'='.repeat(60)}\nPath:\n`;
+    path.forEach((v,i) => t += `[${i}] ${v.toString()} ${i>=cycleStart?'(cycle)':''}\n`);
+    download(t, `sufi_explorer_P${P}_N${n}.txt`, 'text/plain');
+  } else {
+    const obj = { metadata: { tool: 'Sufi Cycle Finder', inventor: 'Abu Sufian', email: 'research.sufi@gmail.com', generated: ts }, input: { n, P }, summary: { steps: cycleStart, cycleLength: cycle.length, cycleMin, cycle: cycle.map(v=>v.toString()) }, path: path.map(v=>v.toString()) };
+    download(JSON.stringify(obj, null, 2), `sufi_explorer_P${P}_N${n}.json`, 'application/json');
+  }
+}
+
+function exportCompare(fmt) {
+  if (!cmpResult) return;
+  const { n, P1, P2, r1, r2 } = cmpResult;
+  const ts = new Date().toISOString();
+  const meta = `Sufi Cycle Finder | Compare | Invented by Abu Sufian | ${ts}`;
+  function rSummary(r, P) {
+    const { cycle, cycleStart } = r;
+    const cycleMin = cycle.length ? cycle.reduce((a,b)=>a<b?a:b).toString() : '?';
+    return { P, steps: cycleStart, cycleMin, cycleLength: cycle.length, cycle: cycle.map(v=>v.toString()) };
+  }
+  if (fmt === 'csv') {
+    let c = `"${meta}"\n"n","${n}"\n"P1","${P1}"\n"P2","${P2}"\n\n"P","Steps","CycleMin","CycleLength","Cycle"\n`;
+    [r1,r2].forEach((r,i) => { const {cycle,cycleStart}=r; const cm=cycle.length?cycle.reduce((a,b)=>a<b?a:b).toString():'?'; c+=`"${i?P2:P1}","${cycleStart}","${cm}","${cycle.length}","${cycle.map(v=>v.toString()).join(';')}"\n`; });
+    download(c, `sufi_compare_P${P1}vsP${P2}_N${n}.csv`, 'text/csv');
+  } else if (fmt === 'txt') {
+    let t = `${meta}\nn=${n}\n\n`;
+    [r1,r2].forEach((r,i) => { const P=i?P2:P1; const {cycle,cycleStart}=r; const cm=cycle.length?cycle.reduce((a,b)=>a<b?a:b).toString():'?'; t+=`P=${P}: steps=${cycleStart}, cycleMin=${cm}, cycle=${cycle.map(v=>v.toString()).join(',')}\n`; });
+    download(t, `sufi_compare_P${P1}vsP${P2}_N${n}.txt`, 'text/plain');
+  } else {
+    const obj = { metadata: { tool: 'Sufi Cycle Finder', inventor: 'Abu Sufian', email: 'research.sufi@gmail.com', generated: ts }, input: { n }, results: [rSummary(r1,P1), rSummary(r2,P2)] };
+    download(JSON.stringify(obj, null, 2), `sufi_compare_P${P1}vsP${P2}_N${n}.json`, 'application/json');
+  }
+}
+
+function exportUCF(fmt) {
+  if (!ucfData) return;
+  const { P, maxN, cycleMap } = ucfData;
+  const ts = new Date().toISOString();
+  const meta = `Sufi Cycle Finder - Unique Cycle Finder | P=${P} | N=1..${maxN} | Invented by Abu Sufian | research.sufi@gmail.com | ${ts}`;
+  const sorted = [...cycleMap.entries()].sort((a,b)=>{const ma=a[1].cycle[0],mb=b[1].cycle[0];return ma<mb?-1:ma>mb?1:0;});
+
+  if (fmt === 'csv') {
+    let c = `"${meta}"\n"Rank","CycleValues","Min","Length","Count","StartingNs"\n`;
+    sorted.forEach(([k,d],i) => c += `${i+1},"${d.cycle.map(v=>v.toString()).join(';')}","${d.cycle[0]}","${d.cycle.length}","${d.count}","${d.ns.join(';')}"\n`);
+    download(c, `sufi_UCF_P${P}_N${maxN}.csv`, 'text/csv');
+  } else if (fmt === 'txt') {
+    let t = `${meta}\n${'='.repeat(60)}\n`;
+    sorted.forEach(([k,d],i) => { t+=`[${i+1}] Min=${d.cycle[0]} Len=${d.cycle.length} Count=${d.count}\n  Cycle: ${d.cycle.map(v=>v.toString()).join(', ')}\n  Ns: ${d.ns.join(', ')}\n`; });
+    download(t, `sufi_UCF_P${P}_N${maxN}.txt`, 'text/plain');
+  } else {
+    const obj = { metadata: { tool: 'Sufi Cycle Finder', section: 'Unique Cycle Finder', inventor: 'Abu Sufian', email: 'research.sufi@gmail.com', P, nRange: `1-${maxN}`, generated: ts }, cycles: sorted.map(([k,d],i) => ({ rank: i+1, cycle: d.cycle.map(v=>v.toString()), min: d.cycle[0].toString(), length: d.cycle.length, count: d.count, startingNs: d.ns })) };
+    download(JSON.stringify(obj, null, 2), `sufi_UCF_P${P}_N${maxN}.json`, 'application/json');
+  }
+}
+
+function exportLog(fmt) {
+  const ts = new Date().toISOString();
+  const meta = `Sufi Cycle Finder - Research Log | Invented by Abu Sufian | research.sufi@gmail.com | ${ts}`;
+  if (fmt === 'csv') {
+    let c = `"${meta}"\n"Time","Type","n","P","Steps","Attractor","CycleMin","Cycle"\n`;
+    logEntries.forEach(e => c += `"${e.time}","${e.type}","${e.n}","${e.P}","${e.steps}","${e.attractor}","${e.cycleMin}","${e.cycle}"\n`);
+    download(c, `sufi_log.csv`, 'text/csv');
+  } else {
+    const obj = { metadata: { tool: 'Sufi Cycle Finder', inventor: 'Abu Sufian', generated: ts }, log: logEntries };
+    download(JSON.stringify(obj, null, 2), `sufi_log.json`, 'application/json');
+  }
+}
+
+// ============ SCREENSHOT ============
+function takeScreenshot(targetId, filename) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  const btn = event && event.target;
+  if (btn) btn.textContent = '⏳ Capturing…';
+
+  // Temporarily expand any scrollable areas for full capture
+  const stepLists = el.querySelectorAll('.step-list');
+  const origStyles = [];
+  stepLists.forEach(s => { origStyles.push(s.style.maxHeight); s.style.maxHeight = 'none'; });
+
+  html2canvas(el, {
+    backgroundColor: '#0d1117',
+    scale: 2,
+    useCORS: true,
+    scrollX: 0,
+    scrollY: 0,
+    windowWidth: el.scrollWidth,
+    windowHeight: el.scrollHeight
+  }).then(canvas => {
+    // Restore scroll limits
+    stepLists.forEach((s, i) => s.style.maxHeight = origStyles[i]);
+    if (btn) btn.textContent = '📷 Screenshot';
+
+    // Add a watermark strip at bottom
+    const ctx = canvas.getContext('2d');
+    const wh = 36;
+    ctx.fillStyle = '#161b22';
+    ctx.fillRect(0, canvas.height - wh, canvas.width, wh);
+    ctx.fillStyle = '#FEB05D';
+    ctx.font = `bold ${14 * 2}px 'Courier New', monospace`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⬡ Sufi Cycle Finder', 16 * 2, canvas.height - wh / 2);
+    ctx.fillStyle = '#8b949e';
+    ctx.font = `${11 * 2}px 'Courier New', monospace`;
+    ctx.textAlign = 'right';
+    ctx.fillText('Invented by Abu Sufian · research.sufi@gmail.com · ' + new Date().toLocaleString(), canvas.width - 16 * 2, canvas.height - wh / 2);
+
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename + '_' + new Date().toISOString().slice(0,10) + '.png';
+      a.click();
+      URL.revokeObjectURL(url);
+    }, 'image/png');
+  }).catch(() => {
+    stepLists.forEach((s, i) => s.style.maxHeight = origStyles[i]);
+    if (btn) btn.textContent = '📷 Screenshot';
+    alert('Screenshot failed. Try a different browser.');
+  });
+}
+
+// ============ AUTO-RUN ON LOAD ============
+window.addEventListener('load', () => setTimeout(explorerRun, 100));
+</script>
+</body>
+</html>
